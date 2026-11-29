@@ -145,6 +145,8 @@
     <script>
         let isRunning = false, countdownInterval = null, alarmInterval = null, workStartTime = null, audioCtx = null;
         let activeWorkDurationSec = 0; // Menyimpan total detik murni waktu kerja yang sudah diselesaikan
+        let wakeLock = null; // Menyimpan instance Screen Wake Lock
+        let silentOscillator = null; // Menyimpan audio sunyi agar tab tidak dibekukan browser
 
         const ui = {
             preset1: document.getElementById('btn-preset-1'), preset2: document.getElementById('btn-preset-2'),
@@ -155,6 +157,56 @@
             timeLeft: document.getElementById('time-left'), pulse: document.getElementById('pulse-dot'),
             logs: document.getElementById('logs-container')
         };
+
+        // --- FITUR ANTI-SLEEP (WAKE LOCK & SILENT AUDIO KEEP-ALIVE) ---
+        async function requestWakeLock() {
+            if ('wakeLock' in navigator) {
+                try {
+                    wakeLock = await navigator.wakeLock.request('screen');
+                } catch (err) {
+                    console.warn('Wake Lock gagal diaktifkan:', err.message);
+                }
+            }
+            startSilentKeepAlive();
+        }
+
+        function releaseWakeLock() {
+            if (wakeLock !== null) {
+                wakeLock.release().then(() => { wakeLock = null; }).catch(() => {});
+            }
+            stopSilentKeepAlive();
+        }
+
+        // Memutar sinyal audio tak terdengar (gain 0.0001) agar browser mencegah Tab Throttling / Sleeping
+        function startSilentKeepAlive() {
+            initAudio();
+            if (!audioCtx || silentOscillator) return;
+            try {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.frequency.value = 1; // Frekuensi 1Hz (di bawah ambang dengar manusia)
+                gain.gain.value = 0.0001; // Volume nyaris nol
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                silentOscillator = osc;
+            } catch (e) {}
+        }
+
+        function stopSilentKeepAlive() {
+            if (silentOscillator) {
+                try { silentOscillator.stop(); silentOscillator.disconnect(); } catch (e) {}
+                silentOscillator = null;
+            }
+        }
+
+        // Otomatis minta ulang Wake Lock saat pengguna kembali membuka tab yang aktif
+        document.addEventListener('visibilitychange', async () => {
+            if (document.visibilityState === 'visible' && isRunning) {
+                await requestWakeLock();
+            }
+        });
+        // -------------------------------------------------------------
 
         const getLocalLogs = () => {
             try {
@@ -174,6 +226,7 @@
         }
 
         function playMelody() {
+            initAudio();
             if (!audioCtx) return;
             const playNote = (f, s, d) => {
                 const o = audioCtx.createOscillator(), g = audioCtx.createGain();
@@ -210,15 +263,33 @@
             locked ? (ui.pulse.classList.add('active'), ui.stopBtn.style.display = 'block') : (ui.pulse.classList.remove('active'), ui.stopBtn.style.display = 'none', ui.timerBadge.style.display = 'none');
         }
 
+        // Countdown berbasis Timestamp aktual (Anti-delay meski tab ditinggal)
         function startCountdown(sec) {
             return new Promise((res) => {
-                let r = sec; ui.timerBadge.style.display = 'block'; ui.timeLeft.textContent = formatSec(r);
+                ui.timerBadge.style.display = 'block';
+                const endTime = Date.now() + (sec * 1000);
+                ui.timeLeft.textContent = formatSec(sec);
+
                 if (countdownInterval) clearInterval(countdownInterval);
                 countdownInterval = setInterval(() => {
-                    if (!isRunning) return clearInterval(countdownInterval), ui.timerBadge.style.display = 'none', res();
-                    r--; ui.timeLeft.textContent = formatSec(r);
-                    if (r <= 0) { clearInterval(countdownInterval); ui.timerBadge.style.display = 'none'; res(); }
-                }, 1000);
+                    if (!isRunning) {
+                        clearInterval(countdownInterval);
+                        ui.timerBadge.style.display = 'none';
+                        return res();
+                    }
+
+                    const remainingMs = endTime - Date.now();
+                    const r = Math.ceil(remainingMs / 1000);
+
+                    if (r <= 0) {
+                        clearInterval(countdownInterval);
+                        ui.timerBadge.style.display = 'none';
+                        ui.timeLeft.textContent = formatSec(0);
+                        res();
+                    } else {
+                        ui.timeLeft.textContent = formatSec(r);
+                    }
+                }, 500); // Dicek setiap 500ms agar transisi detik sangat responsif
             });
         }
 
@@ -290,9 +361,12 @@
         }
 
         ui.stopBtn.onclick = async () => {
-            initAudio(); isRunning = false; if(countdownInterval) clearInterval(countdownInterval); if(alarmInterval) clearInterval(alarmInterval);
+            initAudio(); 
+            isRunning = false; 
+            releaseWakeLock(); // Matikan Wake Lock & audio latar belakang saat sesi berhenti
+            if(countdownInterval) clearInterval(countdownInterval); 
+            if(alarmInterval) clearInterval(alarmInterval);
             
-            // Menggunakan akumulasi waktu kerja murni yang sudah dihitung, bukan selisih waktu sistem total
             const finalSec = activeWorkDurationSec; 
             
             const form = `<div style="display:flex;flex-direction:column;gap:10px;"><div><strong>Durasi Kerja Murni:</strong> ${formatSec(finalSec)}</div>
@@ -322,7 +396,11 @@
             let hour = 1;
             while(isRunning) {
                 ui.lblStatus.textContent = `===== Information =====\nHour #${hour} | Started: ${new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})}\n=====================`;
-                if(new Date().getHours() < 5) if(await showCustomModal("Warning", "Past midnight. Sleep?", [{text:'OK (Shutdown)', value:()=>'Y', class:'modal-btn-primary'}, {text:'No', value:()=>'N', class:'modal-btn-secondary'}]) === 'Y') return (isRunning = false, setUILock(false));
+                if(new Date().getHours() < 5) if(await showCustomModal("Warning", "Past midnight. Sleep?", [{text:'OK (Shutdown)', value:()=>'Y', class:'modal-btn-primary'}, {text:'No', value:()=>'N', class:'modal-btn-secondary'}]) === 'Y') {
+                    isRunning = false;
+                    releaseWakeLock();
+                    return setUILock(false);
+                }
                 
                 // Sesi Kerja Berjalan
                 await startCountdown(workSec); 
@@ -358,11 +436,12 @@
             }
         }
 
-        const run = (w, b, txt) => { 
+        const run = async (w, b, txt) => { 
             initAudio(); 
             isRunning = true; 
             workStartTime = Date.now(); 
             activeWorkDurationSec = 0; // Reset hitungan waktu kerja murni dari awal
+            await requestWakeLock(); // Aktifkan perlindungan Anti-Sleep saat timer berjalan
             setUILock(true); 
             processSession(w, b, txt); 
         };

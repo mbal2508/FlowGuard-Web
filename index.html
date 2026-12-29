@@ -21,6 +21,11 @@
         .header-brand { display: flex; align-items: center; gap: 10px; }
         .header-logo-img { height: 42px; filter: drop-shadow(0 4px 12px rgba(137,180,250,0.25)); }
         .header h1 { font-size: 24px; font-weight: 700; color: var(--fg-text); }
+        .header-actions { display:flex; align-items:center; gap:8px; }
+        .header-account { max-width:180px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:11px; color:var(--btn-green); }
+        .header-auth-btn { padding:9px 12px; font-size:11px; border-radius:9px; }
+        .container { transition: filter .22s ease, transform .22s ease; }
+        body.auth-open .container { filter: blur(6px); transform: scale(.992); pointer-events:none; user-select:none; }
         
         .btn, .modal-btn { border: none; border-radius: 8px; font-weight: 600; cursor: pointer; transition: 0.2s; display: flex; align-items: center; justify-content: center; }
         
@@ -68,7 +73,16 @@
         /* Modals */
         .modal-overlay { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: var(--overlay); backdrop-filter: blur(6px); display: flex; justify-content: center; align-items: center; z-index: 1000; opacity: 0; pointer-events: none; transition: 0.2s; padding: 16px; }
         .modal-overlay.active { opacity: 1; pointer-events: auto; }
-        .modal-box { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 16px; padding: 20px; width: 100%; max-width: 340px; text-align: center; transform: scale(0.95); transition: 0.2s; }
+        .modal-box { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 16px; padding: 20px; width: 100%; max-width: 340px; text-align: center; transform: scale(0.95); transition: 0.2s; box-shadow:0 24px 80px rgba(0,0,0,.48); }
+        .auth-modal-box { max-width:390px; text-align:left; }
+        .auth-modal-brand { display:flex; align-items:center; justify-content:center; gap:10px; margin-bottom:7px; }
+        .auth-modal-brand img { height:34px; width:auto; object-fit:contain; }
+        .auth-modal-subtitle { color:var(--subtext); font-size:11px; text-align:center; margin-bottom:18px; line-height:1.5; }
+        .auth-modal-box .modal-title { text-align:center; margin-bottom:7px; }
+        .auth-modal-box .form-group { margin-bottom:11px; }
+        .auth-modal-box .auth-actions { margin-top:12px; }
+        .auth-modal-box .auth-note { text-align:center; margin-top:12px; }
+        .auth-modal-box .auth-status { text-align:center; margin-top:10px; }
         .modal-overlay.active .modal-box { transform: scale(1); }
         .modal-title { font-size: 16px; font-weight: 700; margin-bottom: 16px; color: var(--btn-blue); }
         .modal-body { font-size: 13px; color: var(--fg-text); margin-bottom: 18px; line-height: 1.5; white-space: pre-wrap; text-align: left;}
@@ -79,6 +93,15 @@
         .modal-btn-secondary { background: var(--bg-input); color: var(--fg-text); }
         .modal-btn-danger { background: var(--btn-red); color: #11111b; }
         .footer { text-align: center; font-size: 11px; color: var(--subtext); opacity: 0.7; margin-bottom: 20px; }
+
+        .auth-card { display:flex; flex-direction:column; gap:10px; }
+        .auth-top { display:flex; justify-content:space-between; align-items:center; gap:10px; }
+        .auth-email { color:var(--btn-green); font-size:12px; overflow-wrap:anywhere; }
+        .auth-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+        .auth-note { color:var(--subtext); font-size:11px; line-height:1.5; }
+        .auth-status { font-size:12px; color:var(--subtext); min-height:16px; }
+        .btn-small { padding:8px 10px; font-size:11px; }
+        .hidden { display:none !important; }
     </style>
 </head>
 <body>
@@ -89,6 +112,10 @@
             <div class="header-brand">
                 <img src="FlowGuard Logo's.png" alt="Logo" class="header-logo-img" onerror="this.style.display='none'">
                 <h1>FlowGuard</h1>
+            </div>
+            <div class="header-actions">
+                <span id="header-account-email" class="header-account hidden"></span>
+                <button id="header-auth-button" class="btn btn-blue header-auth-btn">Login</button>
             </div>
         </div>
 
@@ -132,6 +159,27 @@
         <div class="footer">© 2026 Jembar Muhammad Firdiana. All rights reserved.</div>
     </div>
 
+    <!-- Popup autentikasi: tampil di atas aplikasi dengan latar blur -->
+    <div id="auth-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+        <div class="modal-box auth-modal-box">
+            <div class="auth-modal-brand">
+                <img src="FlowGuard Logo's.png" alt="" onerror="this.style.display='none'">
+                <div id="auth-modal-title" class="modal-title">Welcome to FlowGuard</div>
+            </div>
+            <div class="auth-modal-subtitle">Masuk untuk menyinkronkan riwayat kerja di seluruh perangkat.</div>
+            <div class="form-group"><label for="auth-email">Email</label><input id="auth-email" class="input-field" type="email" autocomplete="username" placeholder="nama@email.com"></div>
+            <div class="form-group"><label for="auth-password">Password</label><input id="auth-password" class="input-field" type="password" autocomplete="current-password" placeholder="Minimal 6 karakter"></div>
+            <div class="auth-actions">
+                <button id="btn-login" class="btn btn-blue">Login</button>
+                <button id="btn-register" class="btn btn-green">Register</button>
+            </div>
+            <div id="auth-status" class="auth-status" role="status" aria-live="polite"></div>
+            <div style="display:flex;align-items:center;gap:10px;margin:14px 0;color:var(--subtext);font-size:10px"><span style="height:1px;background:var(--border-color);flex:1"></span>ATAU<span style="height:1px;background:var(--border-color);flex:1"></span></div>
+            <button id="btn-continue-guest" class="modal-btn modal-btn-secondary" style="width:100%">Lanjutkan sebagai Guest</button>
+            <button id="btn-cancel-auth" class="modal-btn" style="width:100%;margin-top:8px;background:transparent;color:var(--subtext)">Tutup</button>
+        </div>
+    </div>
+
     <!-- Modal Standar Sistem -->
     <div id="custom-modal" class="modal-overlay">
         <div class="modal-box">
@@ -142,11 +190,47 @@
     </div>
 
     <!-- LOGIKA JAVASCRIPT -->
-    <script>
-        let isRunning = false, countdownInterval = null, alarmInterval = null, workStartTime = null, audioCtx = null;
-        let activeWorkDurationSec = 0; // Menyimpan total detik murni waktu kerja yang sudah diselesaikan
-        let wakeLock = null; // Menyimpan instance Screen Wake Lock
-        let silentOscillator = null; // Menyimpan audio sunyi agar tab tidak dibekukan browser
+    <script type="module">
+        // ================================================================
+        // FIREBASE CONFIGURATION
+        // Isi nilai di bawah dari Firebase Console > Project settings > Your apps.
+        // Jangan pernah memasukkan service-account private key ke frontend.
+        // ================================================================
+        const firebaseConfig = {
+            apiKey: "AIzaSyDa1BQzIYtMu5kDmWZyd-DiludUqrmQZC0",
+            authDomain: "flowguard-web.firebaseapp.com",
+            projectId: "flowguard-web",
+            storageBucket: "flowguard-web.firebasestorage.app",
+            messagingSenderId: "10592671311",
+            appId: "1:10592671311:web:6b1df4e0fd10cdcf62fc3a"
+        };
+
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
+        import {
+            getAuth, setPersistence, browserLocalPersistence, onAuthStateChanged,
+            createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut
+        } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js";
+        import {
+            getFirestore, collection, addDoc, getDocs, deleteDoc, doc,
+            serverTimestamp
+        } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
+
+        const firebaseConfigured = firebaseConfig.apiKey !== "PASTE_YOUR_FIREBASE_API_KEY" &&
+            firebaseConfig.projectId !== "YOUR_PROJECT_ID" && firebaseConfig.appId !== "YOUR_FIREBASE_APP_ID";
+        let auth = null, db = null, currentUser = null;
+        if (firebaseConfigured) {
+            const app = initializeApp(firebaseConfig);
+            auth = getAuth(app);
+            db = getFirestore(app);
+            await setPersistence(auth, browserLocalPersistence);
+        }
+
+        let isRunning = false, countdownInterval = null, alarmInterval = null, audioCtx = null;
+        let wakeLock = null, silentOscillator = null, sessionState = null;
+        let activeWorkDurationSec = 0;
+        let logCache = [];
+        const SESSION_KEY = 'flowguard_active_session_v2';
+        const GUEST_LOG_KEY = 'flowguard_guest_logs_v2';
 
         const ui = {
             preset1: document.getElementById('btn-preset-1'), preset2: document.getElementById('btn-preset-2'),
@@ -157,304 +241,264 @@
             timeLeft: document.getElementById('time-left'), pulse: document.getElementById('pulse-dot'),
             logs: document.getElementById('logs-container')
         };
+        const $ = id => document.getElementById(id);
+        const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-        // --- FITUR ANTI-SLEEP (WAKE LOCK & SILENT AUDIO KEEP-ALIVE) ---
+        // Wake Lock hanya meminta layar tetap menyala; bukan jaminan mencegah OS sleep.
         async function requestWakeLock() {
-            if ('wakeLock' in navigator) {
+            if ('wakeLock' in navigator && document.visibilityState === 'visible') {
                 try {
+                    if (wakeLock) await wakeLock.release().catch(()=>{});
                     wakeLock = await navigator.wakeLock.request('screen');
-                } catch (err) {
-                    console.warn('Wake Lock gagal diaktifkan:', err.message);
-                }
+                    wakeLock.addEventListener('release', () => { wakeLock = null; });
+                } catch (err) { console.warn('Wake Lock tidak tersedia:', err.message); }
             }
             startSilentKeepAlive();
         }
-
         function releaseWakeLock() {
-            if (wakeLock !== null) {
-                wakeLock.release().then(() => { wakeLock = null; }).catch(() => {});
-            }
+            if (wakeLock) { wakeLock.release().catch(()=>{}); wakeLock = null; }
             stopSilentKeepAlive();
         }
-
-        // Memutar sinyal audio tak terdengar (gain 0.0001) agar browser mencegah Tab Throttling / Sleeping
-        function startSilentKeepAlive() {
-            initAudio();
-            if (!audioCtx || silentOscillator) return;
-            try {
-                const osc = audioCtx.createOscillator();
-                const gain = audioCtx.createGain();
-                osc.frequency.value = 1; // Frekuensi 1Hz (di bawah ambang dengar manusia)
-                gain.gain.value = 0.0001; // Volume nyaris nol
-                osc.connect(gain);
-                gain.connect(audioCtx.destination);
-                osc.start();
-                silentOscillator = osc;
-            } catch (e) {}
-        }
-
-        function stopSilentKeepAlive() {
-            if (silentOscillator) {
-                try { silentOscillator.stop(); silentOscillator.disconnect(); } catch (e) {}
-                silentOscillator = null;
-            }
-        }
-
-        // Otomatis minta ulang Wake Lock saat pengguna kembali membuka tab yang aktif
-        document.addEventListener('visibilitychange', async () => {
-            if (document.visibilityState === 'visible' && isRunning) {
-                await requestWakeLock();
-            }
-        });
-        // -------------------------------------------------------------
-
-        const getLocalLogs = () => {
-            try {
-                const data = localStorage.getItem('flowguard_logs');
-                if (!data) return [];
-                const parsedData = JSON.parse(data);
-                return Array.isArray(parsedData) ? parsedData : [];
-            } catch (error) {
-                localStorage.removeItem('flowguard_logs');
-                return [];
-            }
-        };
-
         function initAudio() {
-            if (!audioCtx) { const AudioContext = window.AudioContext || window.webkitAudioContext; if (AudioContext) audioCtx = new AudioContext(); }
-            if (audioCtx?.state === 'suspended') audioCtx.resume();
+            if (!audioCtx) { const Ctx = window.AudioContext || window.webkitAudioContext; if (Ctx) audioCtx = new Ctx(); }
+            if (audioCtx?.state === 'suspended') audioCtx.resume().catch(()=>{});
         }
+        function startSilentKeepAlive() {
+            initAudio(); if (!audioCtx || silentOscillator) return;
+            try { const osc=audioCtx.createOscillator(), gain=audioCtx.createGain(); osc.frequency.value=1; gain.gain.value=0.00001; osc.connect(gain); gain.connect(audioCtx.destination); osc.start(); silentOscillator=osc; } catch(e) {}
+        }
+        function stopSilentKeepAlive() { if (silentOscillator) { try { silentOscillator.stop(); silentOscillator.disconnect(); } catch(e) {} silentOscillator=null; } }
+        document.addEventListener('visibilitychange', async () => {
+            if (document.visibilityState === 'visible' && isRunning) await requestWakeLock();
+        });
+
+        function formatSec(s) { s=Math.max(0,Math.floor(s)); return `${Math.floor(s/3600).toString().padStart(2,'0')}:${Math.floor((s%3600)/60).toString().padStart(2,'0')}:${(s%60).toString().padStart(2,'0')}`; }
+        function showCustomModal(title, body, buttons) {
+            return new Promise(resolve => {
+                initAudio(); if(alarmInterval) clearInterval(alarmInterval); playMelody(); alarmInterval=setInterval(playMelody,1500);
+                const overlay=$('custom-modal'); $('modal-title').textContent=title; $('modal-body').innerHTML=body;
+                const acts=$('modal-actions'); acts.innerHTML='';
+                buttons.forEach(b=>{ const btn=document.createElement('button'); btn.className=`modal-btn ${b.class}`; btn.textContent=b.text;
+                    btn.onclick=async()=>{ if(alarmInterval) clearInterval(alarmInterval); overlay.classList.remove('active'); let value=true; try { value=b.value ? await b.value() : true; } catch(e) { value=false; console.error(e); } resolve(value); };
+                    acts.appendChild(btn); }); overlay.classList.add('active');
+            });
+        }
+        const showAlert = (text,title='FlowGuard') => showCustomModal(title,esc(text),[{text:'OK',value:()=>true,class:'modal-btn-primary'}]);
+        function setUILock(locked) {
+            ui.preset1.disabled=locked; ui.preset2.disabled=locked; ui.customBtn.disabled=locked;
+            ui.hourInput.disabled=locked; ui.breakInput.disabled=locked;
+            if (locked) { ui.pulse.classList.add('active'); ui.stopBtn.style.display='block'; }
+            else { ui.pulse.classList.remove('active'); ui.stopBtn.style.display='none'; ui.timerBadge.style.display='none'; }
+        }
+        function persistSession() { if (sessionState) localStorage.setItem(SESSION_KEY,JSON.stringify(sessionState)); else localStorage.removeItem(SESSION_KEY); }
 
         function playMelody() {
-            initAudio();
-            if (!audioCtx) return;
-            const playNote = (f, s, d) => {
-                const o = audioCtx.createOscillator(), g = audioCtx.createGain();
-                o.type = 'sine'; o.frequency.setValueAtTime(f, audioCtx.currentTime + s);
-                g.gain.setValueAtTime(0.25, audioCtx.currentTime + s); g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + s + d);
-                o.connect(g); g.connect(audioCtx.destination); o.start(audioCtx.currentTime + s); o.stop(audioCtx.currentTime + s + d);
-            };
-            playNote(523.25, 0, 0.25); playNote(659.25, 0.15, 0.25); playNote(783.99, 0.3, 0.4);
+            initAudio(); if(!audioCtx) return;
+            const note=(f,s,d)=>{const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='sine';o.frequency.setValueAtTime(f,audioCtx.currentTime+s);g.gain.setValueAtTime(0.2,audioCtx.currentTime+s);g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+s+d);o.connect(g);g.connect(audioCtx.destination);o.start(audioCtx.currentTime+s);o.stop(audioCtx.currentTime+s+d);};
+            note(523.25,0,.25);note(659.25,.15,.25);note(783.99,.3,.4);
         }
 
-        function formatSec(s) { return `${Math.floor(s/3600).toString().padStart(2,'0')}:${Math.floor((s%3600)/60).toString().padStart(2,'0')}:${(s%60).toString().padStart(2,'0')}`; }
-
-        function showCustomModal(title, text, btns) {
-            return new Promise((res) => {
-                initAudio(); if(alarmInterval) clearInterval(alarmInterval); playMelody(); alarmInterval = setInterval(playMelody, 1500);
-                const overlay = document.getElementById('custom-modal');
-                document.getElementById('modal-title').textContent = title;
-                document.getElementById('modal-body').innerHTML = text;
-                const acts = document.getElementById('modal-actions'); acts.innerHTML = '';
-                btns.forEach(b => {
-                    const btn = document.createElement('button'); btn.className = `modal-btn ${b.class}`; btn.textContent = b.text;
-                    btn.onclick = () => { if(alarmInterval) clearInterval(alarmInterval); overlay.classList.remove('active'); res(b.value ? b.value() : true); };
-                    acts.appendChild(btn);
-                });
-                overlay.classList.add('active');
-            });
+        // ----------------------- AUTH & DATA ------------------------------
+        function openAuthModal() {
+            $('auth-status').textContent='';
+            $('auth-modal').classList.add('active'); document.body.classList.add('auth-open');
+            setTimeout(()=>$('auth-email').focus(),120);
         }
-        
-        const showAlert = (text, title = "FlowGuard") => showCustomModal(title, text, [{ text: 'OK', value: ()=>true, class: 'modal-btn-primary' }]);
-
-        function setUILock(locked) {
-            ui.preset1.disabled = locked; ui.preset2.disabled = locked; ui.customBtn.disabled = locked;
-            ui.hourInput.disabled = locked; ui.breakInput.disabled = locked;
-            locked ? (ui.pulse.classList.add('active'), ui.stopBtn.style.display = 'block') : (ui.pulse.classList.remove('active'), ui.stopBtn.style.display = 'none', ui.timerBadge.style.display = 'none');
+        function closeAuthModal() {
+            $('auth-modal').classList.remove('active'); document.body.classList.remove('auth-open');
         }
-
-        // Countdown berbasis Timestamp aktual (Anti-delay meski tab ditinggal)
-        function startCountdown(sec) {
-            return new Promise((res) => {
-                ui.timerBadge.style.display = 'block';
-                const endTime = Date.now() + (sec * 1000);
-                ui.timeLeft.textContent = formatSec(sec);
-
-                if (countdownInterval) clearInterval(countdownInterval);
-                countdownInterval = setInterval(() => {
-                    if (!isRunning) {
-                        clearInterval(countdownInterval);
-                        ui.timerBadge.style.display = 'none';
-                        return res();
-                    }
-
-                    const remainingMs = endTime - Date.now();
-                    const r = Math.ceil(remainingMs / 1000);
-
-                    if (r <= 0) {
-                        clearInterval(countdownInterval);
-                        ui.timerBadge.style.display = 'none';
-                        ui.timeLeft.textContent = formatSec(0);
-                        res();
-                    } else {
-                        ui.timeLeft.textContent = formatSec(r);
-                    }
-                }, 500); // Dicek setiap 500ms agar transisi detik sangat responsif
-            });
+        function showGuestPanel() {
+            $('header-auth-button').textContent='Login';
+            $('header-auth-button').className='btn btn-blue header-auth-btn';
+            $('header-account-email').classList.add('hidden');
+            closeAuthModal();
         }
-
-        async function deleteLogItem(index) {
-            const confirmMsg = `
-                <div>Ketik <strong>hapus</strong> untuk mengonfirmasi penghapusan riwayat kerja ini:</div>
-                <div style="margin-top: 10px;">
-                    <input type="text" id="confirm-delete-input" class="input-field" placeholder="Ketik hapus di sini">
-                </div>
-            `;
-
-            const confirmed = await showCustomModal("Konfirmasi Hapus", confirmMsg, [
-                { 
-                    text: 'Hapus', 
-                    class: 'modal-btn-danger', 
-                    value: () => {
-                        const inputVal = document.getElementById('confirm-delete-input').value.trim();
-                        return inputVal === 'hapus';
-                    }
-                },
-                { text: 'Batal', class: 'modal-btn-secondary', value: () => false }
-            ]);
-
-            if (confirmed) {
-                let logs = getLocalLogs();
-                logs.splice(index, 1);
-                localStorage.setItem('flowguard_logs', JSON.stringify(logs));
-                renderLogs();
+        function showAuthForm() { openAuthModal(); }
+        function showUserPanel(user) {
+            $('header-auth-button').textContent='Logout';
+            $('header-auth-button').className='btn btn-red header-auth-btn';
+            $('header-account-email').textContent=user.email||'Akun Firebase';
+            $('header-account-email').classList.remove('hidden');
+            closeAuthModal();
+        }
+        function getGuestLogs() { try { const x=JSON.parse(localStorage.getItem(GUEST_LOG_KEY)||'[]'); return Array.isArray(x)?x:[]; } catch { return []; } }
+        function historyCollection() { if(!currentUser || !db) throw new Error('Akun Firebase belum aktif.'); return collection(db,'users',currentUser.uid,'workHistory'); }
+        async function loadLogs() {
+            if (currentUser && db) {
+                const snap=await getDocs(historyCollection());
+                logCache=snap.docs.map(d=>({id:d.id,...d.data(),_source:'firestore'}));
+            } else { logCache=getGuestLogs().map((x,i)=>({...x,id:x.id||`guest-${i}`,_source:'guest'})); }
+            renderLogs();
+        }
+        async function saveLog(data) {
+            if (currentUser && db) {
+                await addDoc(historyCollection(),{...data,createdAt:serverTimestamp(),timestamp:Date.now()});
             } else {
-                showAlert("Penghapusan dibatalkan karena teks konfirmasi tidak sesuai.", "Gagal Hapus");
+                const logs=getGuestLogs(); logs.unshift({...data,id:crypto.randomUUID(),timestamp:Date.now()});
+                localStorage.setItem(GUEST_LOG_KEY,JSON.stringify(logs));
             }
+            await loadLogs();
         }
-
-        async function renderLogs() {
-            ui.logs.innerHTML = '';
-            let logs = getLocalLogs().map((l, idx) => ({
-                ...l, 
-                originalIndex: idx,
-                rawTime: new Date(l.timestamp || Date.now()).getTime(),
-                dateStr: new Date(l.timestamp || Date.now()).toLocaleString('id-ID')
-            }));
-
-            logs.sort((a, b) => b.rawTime - a.rawTime);
-
-            if (!logs.length) return ui.logs.innerHTML = `<div style="text-align:center; color:var(--subtext); font-size:12px; padding:12px;">Belum ada riwayat kerja tersimpan.</div>`;
-            
-            logs.forEach(l => {
-                const doc = l.docLink ? `<a href="${l.docLink.startsWith('http') ? l.docLink : 'https://'+l.docLink}" target="_blank" class="log-doc">Link Dokumen</a>` : '';
-                
-                const itemDiv = document.createElement('div');
-                itemDiv.className = 'log-item';
-                itemDiv.innerHTML = `
-                    <div class="log-header">
-                        <span>${l.dateStr}</span>
-                        <div style="display:flex; gap:8px; align-items:center;">
-                            <span class="log-duration">${l.durationFormatted || '00:00:00'}</span>
-                            <button class="btn-delete-log" title="Hapus Riwayat" data-index="${l.originalIndex}">
-                                <svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
-                            </button>
-                        </div>
-                    </div>
-                    <div style="font-weight:600;color:var(--fg-text);">${l.taskDescription || 'Tanpa deskripsi'}</div>
-                    ${doc}
-                `;
-
-                itemDiv.querySelector('.btn-delete-log').onclick = () => deleteLogItem(l.originalIndex);
-                ui.logs.appendChild(itemDiv);
+        async function deleteLogItem(id) {
+            const confirmed=await showCustomModal('Konfirmasi Hapus','Ketik <strong>hapus</strong> untuk mengonfirmasi penghapusan riwayat kerja ini:<div style="margin-top:10px"><input type="text" id="confirm-delete-input" class="input-field" placeholder="Ketik hapus di sini"></div>',[
+                {text:'Hapus',class:'modal-btn-danger',value:()=> $('confirm-delete-input').value.trim()==='hapus'},
+                {text:'Batal',class:'modal-btn-secondary',value:()=>false}
+            ]);
+            if(!confirmed) return showAlert('Penghapusan dibatalkan karena teks konfirmasi tidak sesuai.','Gagal Hapus');
+            try {
+                if(currentUser && db) await deleteDoc(doc(db,'users',currentUser.uid,'workHistory',id));
+                else { const logs=getGuestLogs().filter(x=>x.id!==id); localStorage.setItem(GUEST_LOG_KEY,JSON.stringify(logs)); }
+                await loadLogs();
+            } catch(e) { showAlert('Gagal menghapus riwayat: '+e.message,'Firestore'); }
+        }
+        function renderLogs() {
+            ui.logs.innerHTML='';
+            const logs=[...logCache].sort((a,b)=>Number(b.timestamp||0)-Number(a.timestamp||0));
+            if(!logs.length) { ui.logs.innerHTML='<div style="text-align:center;color:var(--subtext);font-size:12px;padding:12px">Belum ada riwayat kerja tersimpan.</div>'; return; }
+            logs.forEach(l=>{
+                const date=new Date(l.timestamp||Date.now()).toLocaleString('id-ID');
+                const item=document.createElement('div'); item.className='log-item';
+                const header=document.createElement('div'); header.className='log-header';
+                const dateSpan=document.createElement('span'); dateSpan.textContent=date;
+                const right=document.createElement('div'); right.style.cssText='display:flex;gap:8px;align-items:center';
+                const duration=document.createElement('span'); duration.className='log-duration'; duration.textContent=l.durationFormatted||'00:00:00';
+                const del=document.createElement('button'); del.className='btn-delete-log'; del.title='Hapus Riwayat'; del.innerHTML='<svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>'; del.onclick=()=>deleteLogItem(l.id);
+                right.append(duration,del); header.append(dateSpan,right);
+                const desc=document.createElement('div'); desc.style.cssText='font-weight:600;color:var(--fg-text)'; desc.textContent=l.taskDescription||'Tanpa deskripsi'; item.append(header,desc);
+                if(l.docLink) { const a=document.createElement('a'); a.className='log-doc'; a.href=l.docLink.startsWith('http')?l.docLink:'https://'+l.docLink; a.target='_blank'; a.rel='noopener noreferrer'; a.textContent='Link Dokumen'; item.append(a); }
+                ui.logs.append(item);
             });
         }
+        async function authAction(action) {
+            if(!auth) { $('auth-status').textContent='Firebase belum dikonfigurasi. Isi firebaseConfig terlebih dahulu.'; return; }
+            const email=$('auth-email').value.trim(), password=$('auth-password').value;
+            if(!email || !password) { $('auth-status').textContent='Email dan password wajib diisi.'; return; }
+            if(password.length<6) { $('auth-status').textContent='Password minimal 6 karakter.'; return; }
+            $('btn-login').disabled=$('btn-register').disabled=true; $('auth-status').textContent='Memproses...';
+            try {
+                if(action==='register') await createUserWithEmailAndPassword(auth,email,password);
+                else await signInWithEmailAndPassword(auth,email,password);
+            } catch(e) { $('auth-status').textContent=authErrorMessage(e.code); }
+            finally { $('btn-login').disabled=$('btn-register').disabled=false; }
+        }
+        function authErrorMessage(code) {
+            const messages={ 'auth/email-already-in-use':'Email sudah terdaftar.','auth/invalid-email':'Format email tidak valid.','auth/weak-password':'Password terlalu lemah.','auth/invalid-credential':'Email atau password salah.','auth/user-not-found':'Akun tidak ditemukan.','auth/wrong-password':'Password salah.','auth/too-many-requests':'Terlalu banyak percobaan. Coba lagi nanti.','auth/network-request-failed':'Periksa koneksi internet.' };
+            return messages[code]||('Autentikasi gagal: '+code);
+        }
+        $('header-auth-button').onclick=async()=>{ if(currentUser && auth) { try { await signOut(auth); } catch(e) { showAlert('Gagal logout: '+e.message,'Autentikasi'); } } else openAuthModal(); };
+        $('btn-cancel-auth').onclick=closeAuthModal;
+        $('btn-continue-guest').onclick=async()=>{ closeAuthModal(); if(currentUser && auth) { try { await signOut(auth); } catch(e) { showAlert('Gagal beralih ke Guest: '+e.message,'Autentikasi'); } } else { await loadLogs(); } };
+        $('auth-modal').addEventListener('click',e=>{ if(e.target===$('auth-modal')) closeAuthModal(); });
+        document.addEventListener('keydown',e=>{ if(e.key==='Escape' && $('auth-modal').classList.contains('active')) closeAuthModal(); });
+        $('btn-login').onclick=()=>authAction('login'); $('btn-register').onclick=()=>authAction('register');
+        $('auth-password').addEventListener('keydown',e=>{if(e.key==='Enter')authAction('login');});
 
-        ui.stopBtn.onclick = async () => {
-            initAudio(); 
-            isRunning = false; 
-            releaseWakeLock(); // Matikan Wake Lock & audio latar belakang saat sesi berhenti
-            if(countdownInterval) clearInterval(countdownInterval); 
-            if(alarmInterval) clearInterval(alarmInterval);
-            
-            const finalSec = activeWorkDurationSec; 
-            
-            const form = `<div style="display:flex;flex-direction:column;gap:10px;"><div><strong>Durasi Kerja Murni:</strong> ${formatSec(finalSec)}</div>
-                <div class="form-group"><label>Apa yang dikerjakan?</label><textarea id="m-task" class="textarea-field"></textarea></div>
-                <div class="form-group"><label>Link Dokumen (Opsional)</label><input type="url" id="m-doc" class="input-field"></div></div>`;
-            
-            await showCustomModal("Simpan Riwayat", form, [
-                { text: 'Simpan', class: 'modal-btn-green', value: async () => {
-                    const d = { 
-                        timestamp: new Date().toISOString(),
-                        durationFormatted: formatSec(finalSec), 
-                        secondsWorked: finalSec, 
-                        taskDescription: document.getElementById('m-task').value.trim(), 
-                        docLink: document.getElementById('m-doc').value.trim() 
-                    };
-                    const ls = getLocalLogs(); 
-                    ls.unshift(d); 
-                    localStorage.setItem('flowguard_logs', JSON.stringify(ls)); 
-                    renderLogs();
-                }},
-                { text: 'Buang', class: 'modal-btn-secondary', value: ()=>false }
-            ]);
-            ui.lblStatus.textContent = "Sesi dihentikan."; ui.lblSys.textContent = ""; ui.lblBack.textContent = ""; setUILock(false);
-        };
-
-        async function processSession(workSec, breakSec, bTxt) {
-            let hour = 1;
-            while(isRunning) {
-                ui.lblStatus.textContent = `===== Information =====\nHour #${hour} | Started: ${new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})}\n=====================`;
-                if(new Date().getHours() < 5) if(await showCustomModal("Warning", "Past midnight. Sleep?", [{text:'OK (Shutdown)', value:()=>'Y', class:'modal-btn-primary'}, {text:'No', value:()=>'N', class:'modal-btn-secondary'}]) === 'Y') {
-                    isRunning = false;
-                    releaseWakeLock();
-                    return setUILock(false);
-                }
-                
-                // Sesi Kerja Berjalan
-                await startCountdown(workSec); 
-                if(!isRunning) break;
-                
-                // Tambahkan waktu kerja murni yang berhasil diselesaikan
-                activeWorkDurationSec += workSec;
-
-                await showAlert(workSec >= 3600 ? "One hour has passed..." : "Work time has passed..."); 
-                if(!isRunning) break;
-                
-                while(isRunning) {
-                    if(await showCustomModal("Hydration", "Have you drank water?", [{text:'Yes', value:()=>'Y', class:'modal-btn-green'},{text:'Not yet', value:()=>'N', class:'modal-btn-secondary'}]) === 'Y') {
-                        ui.lblSys.textContent = "SYSTEM : Good, hydrated."; ui.lblSys.className = "sys-log green"; break;
-                    }
-                    await showAlert("I will wait 5 minutes."); if(!isRunning) break; await startCountdown(300);
-                }
-                if(!isRunning) break;
-
-                // Sesi Istirahat (Waktu istirahat TIDAK ditambahkan ke activeWorkDurationSec)
-                if(breakSec > 0) {
-                    await showAlert(`Time to break for ${bTxt}..`); if(!isRunning) break;
-                    ui.lblSys.textContent = `SYSTEM : Resting ${bTxt}..`; ui.lblSys.className = "sys-log yellow";
-                    const ret = new Date(Date.now() + breakSec*1000);
-                    ui.lblBack.textContent = `SYSTEM : Back at ${ret.getHours().toString().padStart(2,'0')}:${ret.getMinutes().toString().padStart(2,'0')}`;
-                    
-                    await startCountdown(breakSec); 
-                    if(!isRunning) break;
-                    
-                    await showAlert("Break is over, back to work boss!"); ui.lblBack.textContent = "";
-                }
-                ui.lblSys.textContent = "SYSTEM : Back to work boss!"; ui.lblSys.className = "sys-log green"; hour++;
-            }
+        if(auth) {
+            onAuthStateChanged(auth,async user=>{
+                currentUser=user;
+                if(user) showUserPanel(user); else showGuestPanel();
+                try { await loadLogs(); } catch(e) { ui.logs.innerHTML=`<div style="color:var(--btn-red);font-size:12px">Gagal memuat Firestore: ${esc(e.message)}</div>`; }
+            });
+        } else {
+            showGuestPanel(); loadLogs();
+            $('auth-status').textContent='Firebase belum dikonfigurasi. Isi firebaseConfig untuk menggunakan Login/Register.';
         }
 
-        const run = async (w, b, txt) => { 
-            initAudio(); 
-            isRunning = true; 
-            workStartTime = Date.now(); 
-            activeWorkDurationSec = 0; // Reset hitungan waktu kerja murni dari awal
-            await requestWakeLock(); // Aktifkan perlindungan Anti-Sleep saat timer berjalan
-            setUILock(true); 
-            processSession(w, b, txt); 
-        };
+        // ----------------------- SESSION ENGINE --------------------------
+        function remainingSeconds() { return sessionState ? Math.max(0,Math.ceil((sessionState.phaseEndsAt-Date.now())/1000)) : 0; }
+        function completedWorkNow() {
+            if(!sessionState) return activeWorkDurationSec;
+            let total=sessionState.completedWorkSec||0;
+            if(sessionState.phase==='work') total+=Math.max(0,Math.min(sessionState.workSec,Math.floor((Date.now()-sessionState.phaseStartedAt)/1000)));
+            return total;
+        }
+        function updateTimer() {
+            if(!sessionState) return;
+            ui.timerBadge.style.display='block'; ui.timeLeft.textContent=formatSec(remainingSeconds());
+        }
+        function startPhase(phase,duration) {
+            const now=Date.now(); sessionState.phase=phase; sessionState.phaseStartedAt=now;
+            sessionState.phaseEndsAt=now+duration*1000; persistSession(); updatePhaseLabels();
+        }
+        function updatePhaseLabels() {
+            if(!sessionState) return;
+            const hour=sessionState.hour||1;
+            if(sessionState.phase==='work') { ui.lblStatus.textContent=`===== Information =====\nHour #${hour} | Started: ${new Date(sessionState.phaseStartedAt).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})}\n=====================`; ui.lblSys.textContent='SYSTEM : Working'; ui.lblSys.className='sys-log green'; ui.lblBack.textContent=''; }
+            else if(sessionState.phase==='break') { ui.lblSys.textContent=`SYSTEM : Resting ${sessionState.breakLabel}..`; ui.lblSys.className='sys-log yellow'; const ret=new Date(sessionState.phaseEndsAt); ui.lblBack.textContent=`SYSTEM : Back at ${ret.getHours().toString().padStart(2,'0')}:${ret.getMinutes().toString().padStart(2,'0')}`; }
+            else if(sessionState.phase==='hydrationWait') { ui.lblSys.textContent='SYSTEM : Hydration reminder'; ui.lblSys.className='sys-log yellow'; }
+        }
+        async function waitPhase() {
+            return new Promise(resolve=>{
+                if(countdownInterval) clearInterval(countdownInterval);
+                updateTimer(); countdownInterval=setInterval(()=>{
+                    if(!isRunning) {clearInterval(countdownInterval);countdownInterval=null;resolve(false);return;}
+                    updateTimer(); if(remainingSeconds()<=0) {clearInterval(countdownInterval);countdownInterval=null;resolve(true);}
+                },400);
+            });
+        }
+        async function runSessionLoop(restoring=false) {
+            while(isRunning && sessionState) {
+                if(sessionState.phase==='work') {
+                    if(!restoring && sessionState.phaseStartedAt===sessionState.phaseEndsAt) startPhase('work',sessionState.workSec);
+                    updatePhaseLabels();
+                    if(!(await waitPhase())) break;
+                    sessionState.completedWorkSec=(sessionState.completedWorkSec||0)+sessionState.workSec; activeWorkDurationSec=sessionState.completedWorkSec;
+                    startPhase('hydrationPrompt',0);
+                    await showAlert(sessionState.workSec>=3600?'One hour has passed...':'Work time has passed...');
+                    if(!isRunning) break;
+                    const hydrated=await showCustomModal('Hydration','Have you drank water?',[{text:'Yes',value:()=>'Y',class:'modal-btn-green'},{text:'Not yet',value:()=>'N',class:'modal-btn-secondary'}]);
+                    if(!isRunning) break;
+                    if(hydrated==='Y') { ui.lblSys.textContent='SYSTEM : Good, hydrated.'; ui.lblSys.className='sys-log green'; }
+                    else { startPhase('hydrationWait',300); await showAlert('I will wait 5 minutes.'); if(!isRunning) break; if(await waitPhase()) { startPhase('hydrationPrompt',0); continue; } else break; }
+                    if(!isRunning) break;
+                    if(sessionState.breakSec>0) { await showAlert(`Time to break for ${sessionState.breakLabel}..`); if(!isRunning) break; startPhase('break',sessionState.breakSec); }
+                    else { sessionState.hour++; startPhase('work',sessionState.workSec); }
+                } else if(sessionState.phase==='break' || sessionState.phase==='hydrationWait') {
+                    updatePhaseLabels(); if(!(await waitPhase())) break;
+                    if(sessionState.phase==='break') { await showAlert('Break is over, back to work boss!'); if(!isRunning) break; ui.lblBack.textContent=''; sessionState.hour++; startPhase('work',sessionState.workSec); }
+                    else { startPhase('hydrationPrompt',0); const hydrated=await showCustomModal('Hydration','Have you drank water?',[{text:'Yes',value:()=>'Y',class:'modal-btn-green'},{text:'Not yet',value:()=>'N',class:'modal-btn-secondary'}]); if(!isRunning) break; if(hydrated==='Y') { ui.lblSys.textContent='SYSTEM : Good, hydrated.'; ui.lblSys.className='sys-log green'; if(sessionState.breakSec>0) { await showAlert(`Time to break for ${sessionState.breakLabel}..`); if(!isRunning) break; startPhase('break',sessionState.breakSec); } else {sessionState.hour++;startPhase('work',sessionState.workSec);} } else { startPhase('hydrationWait',300); await showAlert('I will wait 5 minutes.'); if(!isRunning) break; await waitPhase(); } }
+                } else if(sessionState.phase==='hydrationPrompt') {
+                    const hydrated=await showCustomModal('Hydration','Have you drank water?',[{text:'Yes',value:()=>'Y',class:'modal-btn-green'},{text:'Not yet',value:()=>'N',class:'modal-btn-secondary'}]);
+                    if(!isRunning) break;
+                    if(hydrated==='Y') { if(sessionState.breakSec>0) { await showAlert(`Time to break for ${sessionState.breakLabel}..`); if(!isRunning) break; startPhase('break',sessionState.breakSec); } else {sessionState.hour++;startPhase('work',sessionState.workSec);} }
+                    else { startPhase('hydrationWait',300); await showAlert('I will wait 5 minutes.'); if(!isRunning) break; await waitPhase(); }
+                } else break;
+                restoring=false;
+            }
+        }
+        async function run(workSec,breakSec,breakLabel) {
+            initAudio(); isRunning=true; activeWorkDurationSec=0;
+            sessionState={workSec,breakSec,breakLabel,hour:1,completedWorkSec:0,phase:'work',phaseStartedAt:Date.now(),phaseEndsAt:Date.now()+workSec*1000,startedAt:Date.now()};
+            persistSession(); await requestWakeLock(); setUILock(true); runSessionLoop(false);
+        }
+        async function restoreSession() {
+            try {
+                const saved=JSON.parse(localStorage.getItem(SESSION_KEY)||'null');
+                if(!saved || !saved.workSec || !saved.phaseEndsAt) return;
+                sessionState=saved; activeWorkDurationSec=saved.completedWorkSec||0; isRunning=true;
+                await requestWakeLock(); setUILock(true); updatePhaseLabels(); updateTimer();
+                ui.lblStatus.textContent='Sesi sebelumnya berhasil dipulihkan.';
+                runSessionLoop(true);
+            } catch(e) { console.warn('Gagal memulihkan sesi:',e); localStorage.removeItem(SESSION_KEY); }
+        }
 
-        ui.preset1.onclick = () => run(3600, 1800, "30 minutes");
-        ui.preset2.onclick = () => run(3600, 0, "0 minutes");
-        ui.customBtn.onclick = () => {
-            const h = parseFloat(ui.hourInput.value), b = parseFloat(ui.breakInput.value || 0);
-            if(!h || h<=0 || h>24 || b<0 || b>24) return showAlert("Input tidak valid. Max 24 jam.");
-            run(Math.round(h*3600), Math.round(b*3600), b>=1 ? `${b} jam` : `${b*60} menit`);
+        ui.stopBtn.onclick=async()=>{
+            initAudio(); const finalSec=completedWorkNow(); const sessionStartedAt=sessionState?.startedAt||null; isRunning=false;
+            if(countdownInterval) clearInterval(countdownInterval); countdownInterval=null; if(alarmInterval) clearInterval(alarmInterval);
+            releaseWakeLock(); sessionState=null; persistSession();
+            const form=`<div style="display:flex;flex-direction:column;gap:10px"><div><strong>Durasi Kerja Murni:</strong> ${formatSec(finalSec)}</div><div class="form-group"><label>Apa yang dikerjakan?</label><textarea id="m-task" class="textarea-field"></textarea></div><div class="form-group"><label>Link Dokumen (Opsional)</label><input type="url" id="m-doc" class="input-field" placeholder="https://..."></div></div>`;
+            await showCustomModal('Simpan Riwayat',form,[
+                {text:'Simpan',class:'modal-btn-green',value:async()=>{const data={timestamp:Date.now(),durationFormatted:formatSec(finalSec),secondsWorked:finalSec,taskDescription:$('m-task').value.trim(),docLink:$('m-doc').value.trim(),startedAt:sessionStartedAt,finishedAt:Date.now()}; try { await saveLog(data); return true; } catch(e) { await showAlert('Gagal menyimpan riwayat: '+e.message,'Penyimpanan Gagal'); return false; } }},
+                {text:'Buang',class:'modal-btn-secondary',value:()=>false}
+            ]);
+            ui.lblStatus.textContent='Sesi dihentikan.'; ui.lblSys.textContent=''; ui.lblBack.textContent=''; setUILock(false);
         };
+        ui.preset1.onclick=()=>run(3600,1800,'30 minutes');
+        ui.preset2.onclick=()=>run(3600,0,'0 minutes');
+        ui.customBtn.onclick=()=>{const h=parseFloat(ui.hourInput.value),b=parseFloat(ui.breakInput.value||0);if(!h||h<=0||h>24||b<0||b>24)return showAlert('Input tidak valid. Max 24 jam.');run(Math.round(h*3600),Math.round(b*3600),b>=1?`${b} jam`:`${b*60} menit`);};
 
-        renderLogs();
+        // Restore timer independently of authentication. History source follows current auth state.
+        await restoreSession();
     </script>
 </body>
 </html>
